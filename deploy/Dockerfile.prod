@@ -1,0 +1,40 @@
+FROM php:8.3-apache
+
+# Install system dependencies and PHP extensions
+RUN apt-get update && apt-get install -y \
+    libpq-dev \
+    unzip \
+    && docker-php-ext-install pdo pdo_pgsql opcache \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Enable mod_rewrite
+RUN a2enmod rewrite
+
+# Point DocumentRoot to Laravel's public/ directory
+RUN sed -i 's|/var/www/html|/var/www/html/public|g' /etc/apache2/sites-available/000-default.conf
+
+# Allow .htaccess overrides
+RUN sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
+
+# Install Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+# Copy application source
+COPY . .
+
+# Install production dependencies only
+RUN composer install --no-dev --optimize-autoloader --no-interaction
+
+# Set correct permissions
+RUN chown -R www-data:www-data storage bootstrap/cache
+
+# Cache config and routes for performance
+# Requires APP_KEY and other env vars to be set at build time, or run these
+# as part of your deploy pipeline instead:
+#   php artisan config:cache
+#   php artisan route:cache
+
+EXPOSE 80
+CMD ["apache2-foreground"]
