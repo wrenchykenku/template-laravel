@@ -32,5 +32,8 @@ done
 
 php artisan migrate --force
 
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
+
 echo "Ready. Laravel is running at http://localhost:8080"
 exec apache2-foreground
